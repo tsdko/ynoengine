@@ -9,6 +9,7 @@
 #include <bitset>
 #include <algorithm>
 #include <limits>
+#include <iostream>
 
 #include <lcf/data.h>
 #include <lcf/reader_util.h>
@@ -595,10 +596,14 @@ void Game_Multiplayer::MainPlayerFlashed(int r, int g, int b, int p, int f) {
 			&& frame_index - last_flash_frame_index <= 1
 			&& (last_frame_flash.get() == nullptr || *last_frame_flash == flash_array)) {
 		if (last_frame_flash.get() == nullptr) {
+			std::cout << "(repeating) ";
+			std::cout << "player flashed; last_flash_frame_index " << last_flash_frame_index << "; frame_index " << frame_index << std::endl;
 			last_frame_flash = std::make_unique<std::array<int, 5>>(flash_array);
 			connection.SendPacketAsync<RepeatingFlashPacket>(r, g, b, p, f);
 		}
 	} else {
+		std::cout << "(non-repeating) ";
+		std::cout << "player flashed; last_flash_frame_index " << last_flash_frame_index << "; frame_index " << frame_index << std::endl;
 		connection.SendPacketAsync<FlashPacket>(r, g, b, p, f);
 		last_frame_flash.reset();
 	}
@@ -807,6 +812,7 @@ void Game_Multiplayer::Update() {
 		if (last_flash_frame_index > -1
 				&& last_frame_flash.get() != nullptr
 				&& frame_index > last_flash_frame_index) {
+			std::cout << "removed repeating flash" << std::endl;
 			connection.SendPacketAsync<RemoveRepeatingFlashPacket>();
 			last_flash_frame_index = -1;
 			last_frame_flash.reset();

@@ -9,9 +9,20 @@ struct Sprite_Character;
 struct ChatName;
 struct BattleAnimation;
 
+struct QueuedMove {
+	enum Type {
+		MOVE,
+		JUMP,
+		FACING,
+	};
+
+	Type t;
+	int args[2];
+};
+
 struct PlayerOther {
 	bool account; // player is on an account
-	std::deque<std::pair<int, int>> mvq; // queue of move commands
+	std::deque<QueuedMove> mvq; // queue of move commands
 	std::unique_ptr<Game_PlayerOther> ch; // character
 	std::unique_ptr<Sprite_Character> sprite;
 	std::unique_ptr<ChatName> chat_name;

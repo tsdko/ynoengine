@@ -278,23 +278,20 @@ void Game_Multiplayer::InitConnection() {
 		auto& player = players[p.id];
 		int x = Utils::Clamp(p.x, 0, Game_Map::GetTilesX() - 1);
 		int y = Utils::Clamp(p.y, 0, Game_Map::GetTilesY() - 1);
-		player.mvq.emplace_back(x, y);
+		player.mvq.emplace_back(QueuedMove{.t = MOVE, .args = {x, y}});
 	});
 	connection.RegisterHandler<JumpPacket>("jmp", [this] (JumpPacket& p) {
 		if (players.find(p.id) == players.end()) return;
 		auto& player = players[p.id];
 		int x = Utils::Clamp(p.x, 0, Game_Map::GetTilesX() - 1);
 		int y = Utils::Clamp(p.y, 0, Game_Map::GetTilesY() - 1);
-		auto rc = player.ch->Jump(x, y);
-		if (rc) {
-			player.ch->SetMaxStopCount(player.ch->GetMaxStopCountForStep(player.ch->GetMoveFrequency()));
-		}
+		player.mvq.emplace_back(QueuedMove{.t = JUMP, .args = {x, y}});
 	});
 	connection.RegisterHandler<FacingPacket>("f", [this] (FacingPacket& p) {
 		if (players.find(p.id) == players.end()) return;
 		auto& player = players[p.id];
 		int facing = Utils::Clamp(p.facing, 0, 3);
-		player.ch->SetFacing(facing);
+		player.mvq.emplace_back(QueuedMove{.t = FACING, .args = {facing}});
 	});
 	connection.RegisterHandler<SpeedPacket>("spd", [this] (SpeedPacket& p) {
 		if (players.find(p.id) == players.end()) return;
@@ -828,25 +825,12 @@ void Game_Multiplayer::Update() {
 				);
 			}
 			if (!q.empty() && ch->IsStopping()) {
-				auto [x, y] = q.front();
-				MovePlayerToPos(*ch, x, y);
+				p.second.RunQueued(q.front());
+				q.pop_front();
 				if (!switched_room) {
 					ch->SetMultiplayerVisible(true);
 					ch->SetBaseOpacity(32);
 				}
-				// Re-implement when we find a way to improve this visually
-				/*struct {
-					int x, y;
-				} previous{
-					ch->GetX(), ch->GetY()
-				};
-				auto isNormalMove = MovePlayerToPos(*ch, x, y);
-				if (!isNormalMove) {
-					// fade in at new position
-					ch->SetBaseOpacity(0);
-					dc_players.emplace_back(p.second.Shadow(previous.x, previous.y));
-				}*/
-				q.pop_front();
 				if (!ch->IsMultiplayerVisible()) {
 					ch->SetMultiplayerVisible(true);
 				}

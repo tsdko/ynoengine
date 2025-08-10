@@ -113,7 +113,7 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 
 static bool MovePlayerWithCommand(Game_PlayerOther& ch, PlayerOther::MoveCommand m) {
 	bool is_normal_move = false;
-	if (m.extra & PlayerOther::MoveCommand::IS_JUMP) {
+	if (m.is_jump) {
 		auto rc = ch.Jump(m.x, m.y);
 		// TODO: is this still necessary?
 		if (rc) {
@@ -123,7 +123,7 @@ static bool MovePlayerWithCommand(Game_PlayerOther& ch, PlayerOther::MoveCommand
 	} else {
 		is_normal_move = MovePlayerToPos(ch, m.x, m.y);
 	}
-	ch.SetFacing(m.extra & PlayerOther::MoveCommand::FACING_MASK);
+	ch.SetFacing(m.facing);
 	return is_normal_move;
 }
 

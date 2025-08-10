@@ -13,17 +13,9 @@ struct BattleAnimation;
 
 struct PlayerOther {
 	struct MoveCommand {
-		enum Extra {
-			IS_JUMP = 1 << 31,
-		};
-		static constexpr int FACING_MASK = 0b11;
-
-		long extra;
+		bool is_jump;
+		unsigned char facing;
 		int x, y;
-
-		void SetExtra(long extra) {
-			this->extra = extra;
-		}
 	};
 
 	class MoveQueue {
@@ -39,11 +31,11 @@ struct PlayerOther {
 			return std::make_pair(q.back().x, q.back().y);
 		}
 
-		int FinalFacing() {
+		unsigned char FinalFacing() {
 			if (q.empty()) {
 				return p->ch->GetFacing();
 			}
-			return q.back().extra & Cmd::FACING_MASK;
+			return q.back().facing;
 		}
 
 	public:
@@ -66,19 +58,19 @@ struct PlayerOther {
 
 		void PushMove(int x, int y) {
 			Output::Warning("pushing ({}, {})", x, y);
-			q.emplace_back(Cmd{.extra = FinalFacing(), .x = x, .y = y});
+			q.emplace_back(Cmd{.facing = FinalFacing(), .x = x, .y = y});
 		}
 
 		void PushJump(int x, int y) {
 			Output::Warning("pushing ({}, {}) jump", x, y);
-			q.emplace_back(Cmd{.extra = Cmd::IS_JUMP | FinalFacing(), .x = x, .y = y});
+			q.emplace_back(Cmd{.is_jump = true, .facing = FinalFacing(), .x = x, .y = y});
 		}
 
-		void PushFacing(int facing) {
+		void PushFacing(unsigned char facing) {
 			auto [x, y] = FinalPos();
-			Output::Warning("pushing ({}, {}) facing {}", x, y, facing & Cmd::FACING_MASK);
+			Output::Warning("pushing ({}, {}) facing {}", x, y, facing);
 			q.emplace_back(MoveCommand{
-				.extra = facing & Cmd::FACING_MASK,
+				.facing = facing,
 				.x = x,
 				.y = y,
 			});

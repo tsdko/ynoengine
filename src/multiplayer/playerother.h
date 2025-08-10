@@ -69,17 +69,10 @@ struct PlayerOther {
 		}
 
 		void PushFacing(int facing) {
-			long extra_facing = Cmd::HAS_FACING | (facing & Cmd::FACING_MASK);
-			// add facing to the last pushed element if it doesn't have one
-			if (!q.empty() && (q.back().extra & Cmd::HAS_FACING) == 0) {
-				Output::Warning("adding facing {} to ({}, {})", facing & Cmd::FACING_MASK, q.back().x, q.back().y);
-				q.back().extra |= extra_facing;
-				return;
-			}
 			auto [x, y] = FinalPos();
 			Output::Warning("pushing ({}, {}) facing {}", x, y, facing & Cmd::FACING_MASK);
 			q.emplace_back(MoveCommand{
-				.extra = extra_facing,
+				.extra = Cmd::HAS_FACING | (facing & Cmd::FACING_MASK),
 				.x = x,
 				.y = y,
 			});

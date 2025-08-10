@@ -15,7 +15,6 @@ struct PlayerOther {
 	struct MoveCommand {
 		enum Extra {
 			IS_JUMP = 1 << 31,
-			HAS_FACING = 1 << 30,
 		};
 		static constexpr int FACING_MASK = 0b11;
 
@@ -40,6 +39,13 @@ struct PlayerOther {
 			return std::make_pair(q.back().x, q.back().y);
 		}
 
+		int FinalFacing() {
+			if (q.empty()) {
+				return p->ch->GetFacing();
+			}
+			return q.back().extra & Cmd::FACING_MASK;
+		}
+
 	public:
 		MoveQueue(PlayerOther *p) : p(p) {}
 
@@ -60,19 +66,19 @@ struct PlayerOther {
 
 		void PushMove(int x, int y) {
 			Output::Warning("pushing ({}, {})", x, y);
-			q.emplace_back(Cmd{.x = x, .y = y});
+			q.emplace_back(Cmd{.extra = FinalFacing(), .x = x, .y = y});
 		}
 
 		void PushJump(int x, int y) {
 			Output::Warning("pushing ({}, {}) jump", x, y);
-			q.emplace_back(Cmd{.extra = Cmd::IS_JUMP, .x = x, .y = y});
+			q.emplace_back(Cmd{.extra = Cmd::IS_JUMP | FinalFacing(), .x = x, .y = y});
 		}
 
 		void PushFacing(int facing) {
 			auto [x, y] = FinalPos();
 			Output::Warning("pushing ({}, {}) facing {}", x, y, facing & Cmd::FACING_MASK);
 			q.emplace_back(MoveCommand{
-				.extra = Cmd::HAS_FACING | (facing & Cmd::FACING_MASK),
+				.extra = facing & Cmd::FACING_MASK,
 				.x = x,
 				.y = y,
 			});

@@ -123,10 +123,7 @@ static bool MovePlayerWithCommand(Game_PlayerOther& ch, PlayerOther::MoveCommand
 	} else {
 		is_normal_move = MovePlayerToPos(ch, m.x, m.y);
 	}
-
-	if (m.extra & PlayerOther::MoveCommand::HAS_FACING) {
-		ch.SetFacing(m.extra & PlayerOther::MoveCommand::FACING_MASK);
-	}
+	ch.SetFacing(m.extra & PlayerOther::MoveCommand::FACING_MASK);
 	return is_normal_move;
 }
 

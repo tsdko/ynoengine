@@ -278,20 +278,20 @@ void Game_Multiplayer::InitConnection() {
 		auto& player = players[p.id];
 		int x = Utils::Clamp(p.x, 0, Game_Map::GetTilesX() - 1);
 		int y = Utils::Clamp(p.y, 0, Game_Map::GetTilesY() - 1);
-		player.mvq.emplace_back(QueuedMove{.t = MOVE, .args = {x, y}});
+		player.mvq.emplace_back(QueuedMove{QueuedMove::MOVE, {x, y}});
 	});
 	connection.RegisterHandler<JumpPacket>("jmp", [this] (JumpPacket& p) {
 		if (players.find(p.id) == players.end()) return;
 		auto& player = players[p.id];
 		int x = Utils::Clamp(p.x, 0, Game_Map::GetTilesX() - 1);
 		int y = Utils::Clamp(p.y, 0, Game_Map::GetTilesY() - 1);
-		player.mvq.emplace_back(QueuedMove{.t = JUMP, .args = {x, y}});
+		player.mvq.emplace_back(QueuedMove{QueuedMove::JUMP, {x, y}});
 	});
 	connection.RegisterHandler<FacingPacket>("f", [this] (FacingPacket& p) {
 		if (players.find(p.id) == players.end()) return;
 		auto& player = players[p.id];
 		int facing = Utils::Clamp(p.facing, 0, 3);
-		player.mvq.emplace_back(QueuedMove{.t = FACING, .args = {facing}});
+		player.mvq.emplace_back(QueuedMove{QueuedMove::FACING, {facing}});
 	});
 	connection.RegisterHandler<SpeedPacket>("spd", [this] (SpeedPacket& p) {
 		if (players.find(p.id) == players.end()) return;

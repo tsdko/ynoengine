@@ -39,36 +39,39 @@ PlayerOther PlayerOther::Shadow(int x, int y) {
 	return po;
 }
 
-bool PlayerOther::RunQueued(QueuedMove *m) {
-	// TODO check switch style
-	switch (this.t) {
-	case MOVE:
+void PlayerOther::RunQueued(QueuedMove m) {
+	// XXX not sure how braces in switch affect indentation
+	switch (m.t) {
+	case QueuedMove::MOVE: {
 		auto [x, y] = m.args;
-		GMI().MovePlayerToPos(this->ch, x, y);
+		GMI().MovePlayerToPos(ch, x, y);
 		// Re-implement when we find a way to improve this visually
 		/*struct {
 			int x, y;
 		} previous{
-			this->ch->GetX(), this->ch->GetY()
+			ch->GetX(), ch->GetY()
 		};
 		auto isNormalMove = GMI().MovePlayerToPos(*ch, x, y);
 		if (!isNormalMove) {
 			// fade in at new position
-			this->ch->SetBaseOpacity(0);
-			dc_players.emplace_back(this->Shadow(previous.x, previous.y));
+			ch->SetBaseOpacity(0);
+			dc_players.emplace_back(Shadow(previous.x, previous.y));
 		}*/
 	        break;
-	case JUMP:
+	}
+	case QueuedMove::JUMP: {
 		auto [x, y] = m.args;
-		auto rc = this->ch->Jump(x, y);
+		auto rc = ch->Jump(x, y);
 		// TODO: is this still necessary?
 		if (rc) {
-			this->ch->SetMaxStopCount(this->ch->GetMaxStopCountForStep(this->ch->GetMoveFrequency()));
+			ch->SetMaxStopCount(ch->GetMaxStopCountForStep(ch->GetMoveFrequency()));
 		}
 	        break;
-	case FACING:
+	}
+	case QueuedMove::FACING: {
 		auto facing = m.args[0];
-		this->ch->SetFacing(facing);
+		ch->SetFacing(facing);
 	        break;
+	}
 	}
 }

@@ -112,27 +112,22 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 }
 
 static bool MovePlayerWithCommand(Game_PlayerOther& ch, PlayerOther::MoveCommand m) {
-	using MVT = PlayerOther::MoveCommand::Type;
-	switch (m.t) {
-	case MVT::MOVE: {
-		auto [x, y] = m.args;
-		return MovePlayerToPos(ch, x, y);
-	}
-	case MVT::JUMP: {
-		auto [x, y] = m.args;
-		auto rc = ch.Jump(x, y);
+	bool is_normal_move = false;
+	if (m.extra & PlayerOther::MoveCommand::IS_JUMP) {
+		auto rc = ch.Jump(m.x, m.y);
 		// TODO: is this still necessary?
 		if (rc) {
 			ch.SetMaxStopCount(ch.GetMaxStopCountForStep(ch.GetMoveFrequency()));
 		}
-		return true;
+		is_normal_move = true;
+	} else {
+		is_normal_move = MovePlayerToPos(ch, m.x, m.y);
 	}
-	case MVT::FACING:
-		ch.SetFacing(m.args[0]);
-		return true;
-	default:
-		Output::Error("unexpected, {}:{}", __FILE__, __LINE__);
+
+	if (m.extra & PlayerOther::MoveCommand::HAS_FACING) {
+		ch.SetFacing(m.extra & PlayerOther::MoveCommand::FACING_MASK);
 	}
+	return is_normal_move;
 }
 
 void Game_Multiplayer::ResetRepeatingFlash() {
@@ -297,27 +292,25 @@ void Game_Multiplayer::InitConnection() {
 
 		Web_API::OnPlayerDisconnect(p.id);
 	});
-	using MVC = PlayerOther::MoveCommand;
-	using MVT = MVC::Type;
 	connection.RegisterHandler<MovePacket>("m", [this] (MovePacket& p) {
 		if (players.find(p.id) == players.end()) return;
 		auto& player = players[p.id];
 		int x = Utils::Clamp(p.x, 0, Game_Map::GetTilesX() - 1);
 		int y = Utils::Clamp(p.y, 0, Game_Map::GetTilesY() - 1);
-		player.mvq.emplace_back(MVC{MVT::MOVE, {x, y}});
+		player.mvq.PushMove(x, y);
 	});
 	connection.RegisterHandler<JumpPacket>("jmp", [this] (JumpPacket& p) {
 		if (players.find(p.id) == players.end()) return;
 		auto& player = players[p.id];
 		int x = Utils::Clamp(p.x, 0, Game_Map::GetTilesX() - 1);
 		int y = Utils::Clamp(p.y, 0, Game_Map::GetTilesY() - 1);
-		player.mvq.emplace_back(MVC{MVT::JUMP, {x, y}});
+		player.mvq.PushJump(x, y);
 	});
 	connection.RegisterHandler<FacingPacket>("f", [this] (FacingPacket& p) {
 		if (players.find(p.id) == players.end()) return;
 		auto& player = players[p.id];
 		int facing = Utils::Clamp(p.facing, 0, 3);
-		player.mvq.emplace_back(MVC{MVT::FACING, {facing}});
+		player.mvq.PushFacing(facing);
 	});
 	connection.RegisterHandler<SpeedPacket>("spd", [this] (SpeedPacket& p) {
 		if (players.find(p.id) == players.end()) return;
@@ -844,14 +837,14 @@ void Game_Multiplayer::Update() {
 			auto& q = p.second.mvq;
 			auto& ch = p.second.ch;
 			// if player moves too fast
-			if (q.size() > settings.moving_queue_limit) {
-				q.erase(
-					q.begin(),
-					std::next(q.begin(), q.size() - settings.moving_queue_limit)
+			if (q.Q().size() > settings.moving_queue_limit) {
+				q.Q().erase(
+					q.Q().begin(),
+					std::next(q.Q().begin(), q.Q().size() - settings.moving_queue_limit)
 				);
 			}
-			if (!q.empty() && ch->IsStopping()) {
-				MovePlayerWithCommand(*ch, q.front());
+			if (!q.IsEmpty() && ch->IsStopping()) {
+				MovePlayerWithCommand(*ch, q.Pop());
 				if (!switched_room) {
 					ch->SetMultiplayerVisible(true);
 					ch->SetBaseOpacity(32);
@@ -862,13 +855,12 @@ void Game_Multiplayer::Update() {
 				} previous{
 					ch->GetX(), ch->GetY()
 				};
-				auto isNormalMove = MovePlayerWithCommand(*ch, q.front());
+				auto isNormalMove = MovePlayerWithCommand(*ch, q.Pop());
 				if (!isNormalMove) {
 					// fade in at new position
 					ch->SetBaseOpacity(0);
 					dc_players.emplace_back(p.second.Shadow(previous.x, previous.y));
 				}*/
-				q.pop_front();
 				if (!ch->IsMultiplayerVisible()) {
 					ch->SetMultiplayerVisible(true);
 				}

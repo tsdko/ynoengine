@@ -23,7 +23,7 @@ struct PlayerOther {
 		std::deque<PlayerOther::MoveCommand> q;
 		PlayerOther *p;
 
-		// return (x, y) of the player with all pending move commands applied
+		// return (x, y) with all queued move commands applied
 		std::pair<int, int> FinalPos() {
 			if (q.empty()) {
 				return std::make_pair(p->ch->GetX(), p->ch->GetY());
@@ -31,6 +31,8 @@ struct PlayerOther {
 			return std::make_pair(q.back().x, q.back().y);
 		}
 
+		// return facing with all queued move commands applied
+		// XXX: this is technically incorrect, moving modifies facing in non-obvious ways (diagonal), we just save the existing value
 		unsigned char FinalFacing() {
 			if (q.empty()) {
 				return p->ch->GetFacing();

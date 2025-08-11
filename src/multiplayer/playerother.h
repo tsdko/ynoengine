@@ -1,10 +1,11 @@
 #ifndef EP_PLAYEROTHER_H
 #define EP_PLAYEROTHER_H
 
-#include <deque>
 #include <memory>
 
-#include "movequeue.h" // XXX
+#include "movequeue.h"
+
+struct MoveQueue;
 struct Game_PlayerOther;
 struct Sprite_Character;
 struct ChatName;
@@ -12,8 +13,7 @@ struct BattleAnimation;
 
 struct PlayerOther {
 	bool account; // player is on an account
-	// XXX: this forces us to icnlude the entire header, also it doesn't even pass the queue limit
-	MoveQueue mvq = MoveQueue(this); // queue of move commands
+	MoveQueue mvq; // queue of move commands
 	std::unique_ptr<Game_PlayerOther> ch; // character
 	std::unique_ptr<Sprite_Character> sprite;
 	std::unique_ptr<ChatName> chat_name;

@@ -1,8 +1,8 @@
 #include <deque>
 #include <memory>
 #include <fmt/ostream.h>
+
 #include "movequeue.h"
-#include "playerother.h" // XXX check if this doesn't have to beheader-included instead (probably not)
 #include "../output.h"
 #include "../game_map.h"
 #include "../game_playerother.h"
@@ -72,20 +72,29 @@ bool MoveQueue::Cmd::Apply(Game_PlayerOther& ch) {
 	Output::Error("unexpected, {}:{}", __FILE__, __LINE__);
 }
 
-void MoveQueue::Push(Cmd&& cmd) {
+// XXX: I don't like this name, feels too unclear, the relation to how it differs from Apply isn't clear either
+bool MoveQueue::Cmd::ApplyNow(Game_PlayerOther& ch) {
+	Apply(ch);
+	// cancel all pending movement animations
+	ch.SetRemainingStep(0);
+	ch.UpdateMovement(0);
+}
+
+void MoveQueue::Push(Game_PlayerOther& ch, Cmd&& cmd) {
 	Output::Warning("pushing {}", cmd);
 	// if player moves too fast
+		// XXX this is cool and all but should we make it this implicit? maybe it is better to keep it explicit in Game_Multiplayer::Update for clarity?
+		// yeh but that would either mean letting it grow boundlessly like it does now on current master or repeating this while loop in every single call site of Push*
 	while (q.size() >= max_size) {
-		q.front().Apply(*p->ch);
+		q.front().ApplyNow(ch);
 		q.pop_front();
-		p->ch->SetRemainingStep(0);
-		p->ch->UpdateMovement(0);
 	}
 
 	q.emplace_back(cmd);
 }
 
-MoveQueue::MoveQueue(PlayerOther *p, size_type max_size) : p(p), max_size(max_size) {}
+MoveQueue::MoveQueue(size_type max_size)
+	: max_size(max_size) {}
 
 bool MoveQueue::IsEmpty() {
 	return q.empty();
@@ -97,16 +106,16 @@ MoveQueue::Cmd MoveQueue::Pop() {
 	return c;
 }
 
-void MoveQueue::PushMove(int x, int y) {
-	Push(Cmd{.type = Cmd::MOVE, .pos = {x, y}});
+void MoveQueue::PushMove(Game_PlayerOther& ch, int x, int y) {
+	Push(ch, Cmd{.type = Cmd::MOVE, .pos = {x, y}});
 }
 
-void MoveQueue::PushJump(int x, int y) {
-	Push(Cmd{.type = Cmd::JUMP, .pos = {x, y}});
+void MoveQueue::PushJump(Game_PlayerOther& ch, int x, int y) {
+	Push(ch, Cmd{.type = Cmd::JUMP, .pos = {x, y}});
 }
 
-void MoveQueue::PushFacing(int facing) {
-	Push(Cmd{.type = Cmd::FACING, .facing = facing});
+void MoveQueue::PushFacing(Game_PlayerOther& ch, int facing) {
+	Push(ch, Cmd{.type = Cmd::FACING, .facing = facing});
 }
 template <> struct fmt::formatter<MoveQueue::Cmd> : fmt::ostream_formatter {};
 

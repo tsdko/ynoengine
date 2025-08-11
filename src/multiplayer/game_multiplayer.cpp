@@ -245,20 +245,20 @@ void Game_Multiplayer::InitConnection() {
 		auto& player = players[p.id];
 		int x = Utils::Clamp(p.x, 0, Game_Map::GetTilesX() - 1);
 		int y = Utils::Clamp(p.y, 0, Game_Map::GetTilesY() - 1);
-		player.mvq.PushMove(x, y);
+		player.mvq.PushMove(*player.ch, x, y);
 	});
 	connection.RegisterHandler<JumpPacket>("jmp", [this] (JumpPacket& p) {
 		if (players.find(p.id) == players.end()) return;
 		auto& player = players[p.id];
 		int x = Utils::Clamp(p.x, 0, Game_Map::GetTilesX() - 1);
 		int y = Utils::Clamp(p.y, 0, Game_Map::GetTilesY() - 1);
-		player.mvq.PushJump(x, y);
+		player.mvq.PushJump(*player.ch, x, y);
 	});
 	connection.RegisterHandler<FacingPacket>("f", [this] (FacingPacket& p) {
 		if (players.find(p.id) == players.end()) return;
 		auto& player = players[p.id];
 		int facing = Utils::Clamp(p.facing, 0, 3);
-		player.mvq.PushFacing(facing);
+		player.mvq.PushFacing(*player.ch, facing);
 	});
 	connection.RegisterHandler<SpeedPacket>("spd", [this] (SpeedPacket& p) {
 		if (players.find(p.id) == players.end()) return;

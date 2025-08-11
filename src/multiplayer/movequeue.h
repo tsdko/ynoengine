@@ -29,6 +29,7 @@ public:
 
 		friend std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m);
 		bool Apply(Game_PlayerOther& ch);
+		bool ApplyNow(Game_PlayerOther& ch);
 	};
 
 private:
@@ -37,16 +38,18 @@ private:
 	size_type max_size;
 	PlayerOther *p;
 
-	void Push(Cmd&& cmd);
+	void Push(Game_PlayerOther& ch, Cmd&& cmd);
 
 public:
 	// TODO: figure out a way to pass moving_queue_limit
-	MoveQueue(PlayerOther *p, size_type max_size = 4);
+	// XXX might want to take note of the fact max_size <= 0 is probably the same as 1 in behavor right now
+	// (also verify it actually is)
+	MoveQueue(size_type max_size = 4);
 	bool IsEmpty();
 	Cmd Pop();
-	void PushMove(int x, int y);
-	void PushJump(int x, int y);
-	void PushFacing(int facing);
+	void PushMove(Game_PlayerOther& ch, int x, int y);
+	void PushJump(Game_PlayerOther& ch, int x, int y);
+	void PushFacing(Game_PlayerOther& ch, int facing);
 };
 std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m);
 

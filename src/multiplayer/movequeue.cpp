@@ -74,10 +74,10 @@ bool MoveQueue::Cmd::Apply(Game_PlayerOther& ch) {
 
 // XXX: I don't like this name, feels too unclear, the relation to how it differs from Apply isn't clear either
 bool MoveQueue::Cmd::ApplyNow(Game_PlayerOther& ch) {
-	Apply(ch);
 	// cancel all pending movement animations
 	ch.SetRemainingStep(0);
 	ch.UpdateMovement(0);
+	return Apply(ch);
 }
 
 void MoveQueue::Push(Game_PlayerOther& ch, Cmd&& cmd) {

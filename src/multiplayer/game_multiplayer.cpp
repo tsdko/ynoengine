@@ -209,6 +209,7 @@ void Game_Multiplayer::InitConnection() {
 			return;
 		if (players.find(p.id) == players.end()) SpawnOtherPlayer(p.id);
 		players[p.id].account = p.account_bin == 1;
+		players[p.id].mvq.max_size = settings.moving_queue_limit;
 
 		UpdateNBPlayers();
 

@@ -35,13 +35,13 @@ public:
 private:
 	std::deque<Cmd> q;
 	using size_type = decltype(q)::size_type;
-	size_type max_size;
 	PlayerOther *p;
 
 	void Push(Game_PlayerOther& ch, Cmd&& cmd);
 
 public:
-	// TODO: figure out a way to pass moving_queue_limit
+	size_type max_size;
+
 	// XXX might want to take note of the fact max_size <= 0 is probably the same as 1 in behavor right now
 	// (also verify it actually is)
 	MoveQueue(size_type max_size = 4);

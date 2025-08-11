@@ -85,15 +85,6 @@ void MoveQueue::Push(Cmd&& cmd) {
 	q.emplace_back(cmd);
 }
 
-void MoveQueue::PushOrReplace(Cmd&& cmd) {
-	if (!q.empty() && cmd.type == q.back().type) {
-		Output::Warning("replacing {}", cmd);
-		q.back() = cmd;
-		return;
-	}
-	Push(std::move(cmd));
-}
-
 MoveQueue::MoveQueue(PlayerOther *p, size_type max_size) : p(p), max_size(max_size) {}
 
 bool MoveQueue::IsEmpty() {

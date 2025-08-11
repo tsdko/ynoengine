@@ -38,7 +38,6 @@ private:
 	PlayerOther *p;
 
 	void Push(Cmd&& cmd);
-	void PushOrReplace(Cmd&& cmd);
 
 public:
 	// TODO: figure out a way to pass moving_queue_limit

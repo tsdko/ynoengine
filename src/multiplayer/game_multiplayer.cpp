@@ -112,20 +112,21 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 }
 
 static bool MovePlayerWithCommand(Game_PlayerOther& ch, PlayerOther::MoveCommand m) {
-	bool is_normal_move = false;
-	if (m.is_jump) {
-		auto rc = ch.Jump(m.x, m.y);
+	switch (m.type) {
+	case PlayerOther::MoveCommand::MOVE:
+		return MovePlayerToPos(ch, m.pos.x, m.pos.y);
+	case PlayerOther::MoveCommand::JUMP:
+		//ch.Jump(m.pos.x, m.pos.y);
 		// TODO: is this still necessary?
-		if (rc) {
+		if (ch.Jump(m.pos.x, m.pos.y)) {
 			ch.SetMaxStopCount(ch.GetMaxStopCountForStep(ch.GetMoveFrequency()));
 		}
-		is_normal_move = true;
-	} else {
-		is_normal_move = MovePlayerToPos(ch, m.x, m.y);
+		return true;
+	case PlayerOther::MoveCommand::FACING:
+		ch.SetFacing(m.facing);
+		return true;
 	}
-	// FIXME: this *is* wrong, it completely inhibits the move-derived facing which misses the point
-	//ch.SetFacing(m.facing);
-	return is_normal_move;
+	Output::Error("unexpected, {}:{}", __FILE__, __LINE__);
 }
 
 void Game_Multiplayer::ResetRepeatingFlash() {
@@ -836,6 +837,7 @@ void Game_Multiplayer::Update() {
 			auto& q = p.second.mvq;
 			auto& ch = p.second.ch;
 			// if player moves too fast
+			// not needed anymore with the current design, thr queue self-limits now
 			if (q.Q().size() > settings.moving_queue_limit) {
 				q.Q().erase(
 					q.Q().begin(),

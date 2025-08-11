@@ -10,41 +10,74 @@ struct Sprite_Character;
 struct ChatName;
 struct BattleAnimation;
 #include "../game_playerother.h" // XXX temp
+#include <iostream> // XXX temp
+#include <fmt/ostream.h> // XXX temp
 
 struct PlayerOther {
 	struct MoveCommand {
-		bool is_jump;
-		unsigned char facing;
-		int x, y;
+		enum {
+			MOVE,
+			JUMP,
+			FACING,
+		} type;
+		union {
+			struct { int x, y; } pos;
+			int facing;
+		};
+
+		static constexpr char const *type_str[] = {"MOVE", "JUMP", "FACING"};
+
+		friend std::ostream& operator<<(std::ostream& os, const MoveCommand& m) {
+			os << "MoveCommand[";
+			os << type_str[m.type];
+			if (m.type == MoveCommand::FACING) {
+				os << m.facing;
+			} else {
+				os << "(" << m.pos.x << ", " << m.pos.y << ")";
+			}
+			os << "]";
+			return os;
+		}
 	};
 
 	class MoveQueue {
+		// also consider the cost of having an additional custom api,
+		// people having to figure out how it differs from the well-known one
+
 		using Cmd = PlayerOther::MoveCommand;
 		std::deque<PlayerOther::MoveCommand> q;
+		using size_type = decltype(q)::size_type;
+		size_type max_size;
 		PlayerOther *p;
 
-		// return (x, y) with all queued move commands applied
-		std::pair<int, int> FinalPos() {
-			if (q.empty()) {
-				return std::make_pair(p->ch->GetX(), p->ch->GetY());
+		void Push(MoveCommand&& cmd) {
+			Output::Warning("pushing {}", cmd);
+			while (q.size() >= max_size) {
+				// diagonal movement updates facing based on current facing
+				// so we have to make sure it's up to date;
+				// facing updates aren't animated so they can be applied immediately
+				if (q.front().type == MoveCommand::FACING) {
+					Output::Warning("applying built-up {}", cmd);
+					p->ch->SetFacing(q.front().facing);
+				}
+				q.pop_front();
 			}
-			return std::make_pair(q.back().x, q.back().y);
+
+			q.emplace_back(cmd);
 		}
 
-		// return facing with all queued move commands applied
-		// XXX: this is technically incorrect, moving modifies facing in non-obvious ways (diagonal), we just save the existing value
-		// maybe: revert to prev model of optional facing, apply dropped commands immediately? (by stopping the character explicitly)
-		// but it's worth trying to break the existing implementation first, I think this is an issue but maybe we're missing something and it's actually not?
-		// I think it's because clients currently set facing changes explicitly even though they don't have to
-		unsigned char FinalFacing() {
-			if (q.empty()) {
-				return p->ch->GetFacing();
+		void PushOrReplace(MoveCommand&& cmd) {
+			if (!q.empty() && cmd.type == q.back().type) {
+				Output::Warning("replacing {}", cmd);
+				q.back() = cmd;
+				return;
 			}
-			return q.back().facing;
+			Push(std::move(cmd));
 		}
 
 	public:
-		MoveQueue(PlayerOther *p) : p(p) {}
+		// TODO: figure out a way to pass moving_queue_limit
+		MoveQueue(PlayerOther *p, size_type max_size = 4) : p(p), max_size(max_size) {}
 
 		// XXX temporary measure until we have a complete public interface
 		std::deque<PlayerOther::MoveCommand>& Q() {
@@ -62,23 +95,19 @@ struct PlayerOther {
 		}
 
 		void PushMove(int x, int y) {
-			Output::Warning("pushing ({}, {})", x, y);
-			q.emplace_back(Cmd{.facing = FinalFacing(), .x = x, .y = y});
+			Push(Cmd{.type = Cmd::MOVE, .pos = {x, y}});
 		}
 
 		void PushJump(int x, int y) {
-			Output::Warning("pushing ({}, {}) jump", x, y);
-			q.emplace_back(Cmd{.is_jump = true, .facing = FinalFacing(), .x = x, .y = y});
+			Push(Cmd{.type = Cmd::JUMP, .pos = {x, y}});
 		}
 
-		void PushFacing(unsigned char facing) {
-			auto [x, y] = FinalPos();
-			Output::Warning("pushing ({}, {}) facing {}", x, y, facing);
-			q.emplace_back(MoveCommand{
-				.facing = facing,
-				.x = x,
-				.y = y,
-			});
+		// note: this doesn't contain coordinates so the queue must be able to contain at least 2 items
+		// to ensure position isn't lost
+		void PushFacing(int facing) {
+			// having only the last explicit facing update is fine,
+			// it's applied without animation and doesn't depend on anything
+			PushOrReplace(Cmd{.type = Cmd::FACING, .facing = facing});
 		}
 	};
 
@@ -98,6 +127,7 @@ struct PlayerOther {
 	// destroying shadows outside dc_players is undefined behavior
 	PlayerOther Shadow(int x, int y);
 };
+template <> struct fmt::formatter<PlayerOther::MoveCommand> : fmt::ostream_formatter {};
 
 #endif
 

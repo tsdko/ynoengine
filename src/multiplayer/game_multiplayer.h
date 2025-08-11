@@ -56,6 +56,7 @@ public:
 	struct {
 		bool enable_sounds{ true };
 		bool mute_audio{ false };
+		// FIXME: not currently passed to mvq
 		int moving_queue_limit{ 4 };
 	} settings;
 

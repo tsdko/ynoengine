@@ -785,14 +785,6 @@ void Game_Multiplayer::Update() {
 		for (auto& p : players) {
 			auto& q = p.second.mvq;
 			auto& ch = p.second.ch;
-			// if player moves too fast
-			// not needed anymore with the current design, thr queue self-limits now
-			if (q.Q().size() > settings.moving_queue_limit) {
-				q.Q().erase(
-					q.Q().begin(),
-					std::next(q.Q().begin(), q.Q().size() - settings.moving_queue_limit)
-				);
-			}
 			if (!q.IsEmpty() && ch->IsStopping()) {
 				q.Pop().Apply(*ch);
 				if (!switched_room) {

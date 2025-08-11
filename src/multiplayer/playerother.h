@@ -107,6 +107,7 @@ struct PlayerOther {
 
 		void Push(MoveCommand&& cmd) {
 			Output::Warning("pushing {}", cmd);
+			// if player moves too fast
 			while (q.size() >= max_size) {
 				q.front().Apply(*p->ch);
 				q.pop_front();
@@ -129,11 +130,6 @@ struct PlayerOther {
 	public:
 		// TODO: figure out a way to pass moving_queue_limit
 		MoveQueue(PlayerOther *p, size_type max_size = 4) : p(p), max_size(max_size) {}
-
-		// XXX temporary measure until we have a complete public interface
-		std::deque<PlayerOther::MoveCommand>& Q() {
-			return q;
-		}
 
 		bool IsEmpty() {
 			return q.empty();

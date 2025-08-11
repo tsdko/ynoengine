@@ -78,57 +78,6 @@ void Game_Multiplayer::SpawnOtherPlayer(int id) {
 	DrawableMgr::SetLocalList(old_list);
 }
 
-// this assumes that the player is stopped
-// return true if player moves normally, false if players teleports
-static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
-	if (!player.IsStopping()) {
-		Output::Error("MovePlayerToPos unexpected error: the player is busy being animated");
-	}
-	int dx = x - player.GetX();
-	int dy = y - player.GetY();
-	int adx = abs(dx);
-	int ady = abs(dy);
-	if (Game_Map::LoopHorizontal() && adx == Game_Map::GetTilesX() - 1) {
-		dx = dx > 0 ? -1 : 1;
-		adx = 1;
-	}
-	if (Game_Map::LoopVertical() && ady == Game_Map::GetTilesY() - 1) {
-		dy = dy > 0 ? -1 : 1;
-		ady = 1;
-	}
-	if (adx > 1 || ady > 1 || (dx == 0 && dy == 0) || !player.IsMultiplayerVisible()) {
-		player.SetX(x);
-		player.SetY(y);
-		return false;
-	}
-	using D = Game_Character::Direction;
-	constexpr int dir[3][3]{
-		{D::UpLeft,   D::Up,   D::UpRight},
-		{D::Left,     0,       D::Right},
-		{D::DownLeft, D::Down, D::DownRight},
-	};
-	player.Move(dir[dy+1][dx+1]);
-	return true;
-}
-
-static bool MovePlayerWithCommand(Game_PlayerOther& ch, PlayerOther::MoveCommand m) {
-	switch (m.type) {
-	case PlayerOther::MoveCommand::MOVE:
-		return MovePlayerToPos(ch, m.pos.x, m.pos.y);
-	case PlayerOther::MoveCommand::JUMP:
-		//ch.Jump(m.pos.x, m.pos.y);
-		// TODO: is this still necessary?
-		if (ch.Jump(m.pos.x, m.pos.y)) {
-			ch.SetMaxStopCount(ch.GetMaxStopCountForStep(ch.GetMoveFrequency()));
-		}
-		return true;
-	case PlayerOther::MoveCommand::FACING:
-		ch.SetFacing(m.facing);
-		return true;
-	}
-	Output::Error("unexpected, {}:{}", __FILE__, __LINE__);
-}
-
 void Game_Multiplayer::ResetRepeatingFlash() {
 	frame_index = 0;
 	last_flash_frame_index = -1;
@@ -845,7 +794,7 @@ void Game_Multiplayer::Update() {
 				);
 			}
 			if (!q.IsEmpty() && ch->IsStopping()) {
-				MovePlayerWithCommand(*ch, q.Pop());
+				q.Pop().Apply(*ch);
 				if (!switched_room) {
 					ch->SetMultiplayerVisible(true);
 					ch->SetBaseOpacity(32);
@@ -856,7 +805,7 @@ void Game_Multiplayer::Update() {
 				} previous{
 					ch->GetX(), ch->GetY()
 				};
-				auto isNormalMove = MovePlayerWithCommand(*ch, q.Pop());
+				auto isNormalMove = q.Pop().Apply(*ch);
 				if (!isNormalMove) {
 					// fade in at new position
 					ch->SetBaseOpacity(0);

@@ -12,6 +12,42 @@ struct BattleAnimation;
 #include "../game_playerother.h" // XXX temp
 #include <iostream> // XXX temp
 #include <fmt/ostream.h> // XXX temp
+#include "../game_map.h" // XXX not temp, move with impl once moved
+
+// this assumes that the player is stopped
+// return true if player moves normally, false if players teleports
+//static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
+inline bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
+	if (!player.IsStopping()) {
+		Output::Error("MovePlayerToPos unexpected error: the player is busy being animated");
+	}
+	int dx = x - player.GetX();
+	int dy = y - player.GetY();
+	int adx = abs(dx);
+	int ady = abs(dy);
+	if (Game_Map::LoopHorizontal() && adx == Game_Map::GetTilesX() - 1) {
+		dx = dx > 0 ? -1 : 1;
+		adx = 1;
+	}
+	if (Game_Map::LoopVertical() && ady == Game_Map::GetTilesY() - 1) {
+		dy = dy > 0 ? -1 : 1;
+		ady = 1;
+	}
+	if (adx > 1 || ady > 1 || (dx == 0 && dy == 0) || !player.IsMultiplayerVisible()) {
+		player.SetX(x);
+		player.SetY(y);
+		return false;
+	}
+	using D = Game_Character::Direction;
+	constexpr int dir[3][3]{
+		{D::UpLeft,   D::Up,   D::UpRight},
+		{D::Left,     0,       D::Right},
+		{D::DownLeft, D::Down, D::DownRight},
+	};
+	player.Move(dir[dy+1][dx+1]);
+	return true;
+}
+
 
 struct PlayerOther {
 	struct MoveCommand {
@@ -38,6 +74,25 @@ struct PlayerOther {
 			os << "]";
 			return os;
 		}
+
+		bool Apply(Game_PlayerOther& ch) {
+			// XXX try dequalifying, ugly
+			switch (type) {
+			case PlayerOther::MoveCommand::MOVE:
+				return MovePlayerToPos(ch, pos.x, pos.y);
+			case PlayerOther::MoveCommand::JUMP:
+				//ch.Jump(pos.x, pos.y);
+				// TODO: is this still necessary?
+				if (ch.Jump(pos.x, pos.y)) {
+					ch.SetMaxStopCount(ch.GetMaxStopCountForStep(ch.GetMoveFrequency()));
+				}
+				return true;
+			case PlayerOther::MoveCommand::FACING:
+				ch.SetFacing(facing);
+				return true;
+			}
+			Output::Error("unexpected, {}:{}", __FILE__, __LINE__);
+		}
 	};
 
 	class MoveQueue {
@@ -53,14 +108,10 @@ struct PlayerOther {
 		void Push(MoveCommand&& cmd) {
 			Output::Warning("pushing {}", cmd);
 			while (q.size() >= max_size) {
-				// diagonal movement updates facing based on current facing
-				// so we have to make sure it's up to date;
-				// facing updates aren't animated so they can be applied immediately
-				if (q.front().type == MoveCommand::FACING) {
-					Output::Warning("applying built-up {}", cmd);
-					p->ch->SetFacing(q.front().facing);
-				}
+				q.front().Apply(*p->ch);
 				q.pop_front();
+				p->ch->SetRemainingStep(0);
+				p->ch->UpdateMovement(0);
 			}
 
 			q.emplace_back(cmd);
@@ -102,12 +153,8 @@ struct PlayerOther {
 			Push(Cmd{.type = Cmd::JUMP, .pos = {x, y}});
 		}
 
-		// note: this doesn't contain coordinates so the queue must be able to contain at least 2 items
-		// to ensure position isn't lost
 		void PushFacing(int facing) {
-			// having only the last explicit facing update is fine,
-			// it's applied without animation and doesn't depend on anything
-			PushOrReplace(Cmd{.type = Cmd::FACING, .facing = facing});
+			Push(Cmd{.type = Cmd::FACING, .facing = facing});
 		}
 	};
 

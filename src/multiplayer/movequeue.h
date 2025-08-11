@@ -2,7 +2,6 @@
 #define EP_MOVEQUEUE_H
 
 #include <deque>
-#include <memory>
 #include <iostream> // XXX temp?
 
 struct Game_PlayerOther;

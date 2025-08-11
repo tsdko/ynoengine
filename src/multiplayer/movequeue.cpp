@@ -1,5 +1,3 @@
-#include <deque>
-#include <memory>
 #include <fmt/ostream.h>
 
 #include "movequeue.h"

@@ -33,6 +33,9 @@ struct PlayerOther {
 
 		// return facing with all queued move commands applied
 		// XXX: this is technically incorrect, moving modifies facing in non-obvious ways (diagonal), we just save the existing value
+		// maybe: revert to prev model of optional facing, apply dropped commands immediately? (by stopping the character explicitly)
+		// but it's worth trying to break the existing implementation first, I think this is an issue but maybe we're missing something and it's actually not?
+		// I think it's because clients currently set facing changes explicitly even though they don't have to
 		unsigned char FinalFacing() {
 			if (q.empty()) {
 				return p->ch->GetFacing();

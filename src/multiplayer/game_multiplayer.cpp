@@ -123,7 +123,8 @@ static bool MovePlayerWithCommand(Game_PlayerOther& ch, PlayerOther::MoveCommand
 	} else {
 		is_normal_move = MovePlayerToPos(ch, m.x, m.y);
 	}
-	ch.SetFacing(m.facing);
+	// FIXME: this *is* wrong, it completely inhibits the move-derived facing which misses the point
+	//ch.SetFacing(m.facing);
 	return is_normal_move;
 }
 
@@ -585,7 +586,8 @@ void Game_Multiplayer::MainPlayerMoved(int dir) {
 }
 
 void Game_Multiplayer::MainPlayerFacingChanged(int dir) {
-	connection.SendPacketAsync<FacingPacket>(dir);
+	// temp commented out for testing of pure move-derived facing of PlayerOthers, without explicit facing set
+	//connection.SendPacketAsync<FacingPacket>(dir);
 }
 
 void Game_Multiplayer::MainPlayerChangedMoveSpeed(int spd) {

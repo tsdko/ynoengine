@@ -5,7 +5,6 @@
 
 #include "movequeue.h"
 
-struct MoveQueue;
 struct Game_PlayerOther;
 struct Sprite_Character;
 struct ChatName;

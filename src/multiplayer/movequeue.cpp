@@ -81,6 +81,7 @@ void MoveQueue::Push(Game_PlayerOther& ch, Cmd&& cmd) {
 		// XXX this is cool and all but should we make it this implicit? maybe it is better to keep it explicit in Game_Multiplayer::Update for clarity?
 		// yeh but that would either mean letting it grow boundlessly like it does now on current master or repeating this while loop in every single call site of Push*
 	while (q.size() >= max_size) {
+		Output::Warning("spill, applying {} now", q.front());
 		q.front().ForceMove(ch);
 		q.pop_front();
 	}

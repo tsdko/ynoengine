@@ -90,7 +90,11 @@ void MoveQueue::Push(Game_PlayerOther& ch, Cmd&& cmd) {
 }
 
 MoveQueue::MoveQueue(size_type max_size)
-	: max_size(max_size) {}
+	: max_size(max_size) {
+
+	// excess element removal in MoveQueue::Push assumes max_size > 0
+	assert(max_size > 0);
+}
 
 bool MoveQueue::IsEmpty() {
 	return q.empty();

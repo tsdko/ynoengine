@@ -34,9 +34,9 @@ public:
 private:
 	std::deque<Cmd> q;
 	using size_type = decltype(q)::size_type;
+	static constexpr size_type MAX_SIZE = 4;
 	PlayerOther *p;
 
-	size_type GetMaxSize();
 	void Push(Game_PlayerOther& ch, Cmd&& cmd);
 
 public:

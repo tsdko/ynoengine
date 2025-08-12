@@ -56,7 +56,6 @@ public:
 	struct {
 		bool enable_sounds{ true };
 		bool mute_audio{ false };
-		int moving_queue_limit{ 4 };
 	} settings;
 
 	YNOConnection connection;

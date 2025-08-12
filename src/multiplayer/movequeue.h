@@ -36,14 +36,10 @@ private:
 	using size_type = decltype(q)::size_type;
 	PlayerOther *p;
 
+	size_type GetMaxSize();
 	void Push(Game_PlayerOther& ch, Cmd&& cmd);
 
 public:
-	size_type max_size;
-
-	// XXX might want to take note of the fact max_size <= 0 is probably the same as 1 in behavor right now
-	// (also verify it actually is)
-	MoveQueue(size_type max_size = 4);
 	bool IsEmpty();
 	Cmd Pop();
 	void PushMove(Game_PlayerOther& ch, int x, int y);

@@ -1,6 +1,7 @@
 #include <fmt/ostream.h>
 
 #include "movequeue.h"
+#include "game_multiplayer.h"
 #include "../output.h"
 #include "../game_map.h"
 #include "../game_playerother.h"
@@ -75,25 +76,22 @@ bool MoveQueue::Cmd::ForceMove(Game_PlayerOther& ch) {
 	return Move(ch);
 }
 
+MoveQueue::size_type MoveQueue::GetMaxSize() {
+	return GMI().settings.moving_queue_limit;
+}
+
 void MoveQueue::Push(Game_PlayerOther& ch, Cmd&& cmd) {
 	Output::Warning("pushing {}", cmd);
 	// if player moves too fast
 		// XXX this is cool and all but should we make it this implicit? maybe it is better to keep it explicit in Game_Multiplayer::Update for clarity?
 		// yeh but that would either mean letting it grow boundlessly like it does now on current master or repeating this while loop in every single call site of Push*
-	while (q.size() >= max_size) {
+	while (q.size() >= GetMaxSize()) {
 		Output::Warning("spill, applying {} now", q.front());
 		q.front().ForceMove(ch);
 		q.pop_front();
 	}
 
 	q.emplace_back(cmd);
-}
-
-MoveQueue::MoveQueue(size_type max_size)
-	: max_size(max_size) {
-
-	// excess element removal in MoveQueue::Push assumes max_size > 0
-	assert(max_size > 0);
 }
 
 bool MoveQueue::IsEmpty() {

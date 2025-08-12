@@ -52,7 +52,7 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 }
 
 // character must be stopped, the move will fail otherwise
-bool MoveQueue::Cmd::Apply(Game_PlayerOther& ch) {
+bool MoveQueue::Cmd::Move(Game_PlayerOther& ch) {
 	switch (type) {
 	case MOVE:
 		return MovePlayerToPos(ch, pos.x, pos.y);
@@ -68,11 +68,11 @@ bool MoveQueue::Cmd::Apply(Game_PlayerOther& ch) {
 	Output::Error("unexpected, {}:{}", __FILE__, __LINE__);
 }
 
-bool MoveQueue::Cmd::ForceApply(Game_PlayerOther& ch) {
+bool MoveQueue::Cmd::ForceMove(Game_PlayerOther& ch) {
 	// cancel all pending movement animations
 	ch.SetRemainingStep(0);
 	ch.UpdateMovement(0);
-	return Apply(ch);
+	return Move(ch);
 }
 
 void MoveQueue::Push(Game_PlayerOther& ch, Cmd&& cmd) {
@@ -81,7 +81,7 @@ void MoveQueue::Push(Game_PlayerOther& ch, Cmd&& cmd) {
 		// XXX this is cool and all but should we make it this implicit? maybe it is better to keep it explicit in Game_Multiplayer::Update for clarity?
 		// yeh but that would either mean letting it grow boundlessly like it does now on current master or repeating this while loop in every single call site of Push*
 	while (q.size() >= max_size) {
-		q.front().ForceApply(ch);
+		q.front().ForceMove(ch);
 		q.pop_front();
 	}
 

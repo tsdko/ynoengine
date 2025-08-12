@@ -787,7 +787,7 @@ void Game_Multiplayer::Update() {
 			auto& q = p.second.mvq;
 			auto& ch = p.second.ch;
 			if (!q.IsEmpty() && ch->IsStopping()) {
-				q.Pop().Apply(*ch);
+				q.Pop().Move(*ch);
 				if (!switched_room) {
 					ch->SetMultiplayerVisible(true);
 					ch->SetBaseOpacity(32);
@@ -798,7 +798,7 @@ void Game_Multiplayer::Update() {
 				} previous{
 					ch->GetX(), ch->GetY()
 				};
-				auto isNormalMove = q.Pop().Apply(*ch);
+				auto isNormalMove = q.Pop().Move(*ch);
 				if (!isNormalMove) {
 					// fade in at new position
 					ch->SetBaseOpacity(0);

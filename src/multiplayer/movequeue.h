@@ -27,8 +27,8 @@ public:
 		};
 
 		friend std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m);
-		bool Apply(Game_PlayerOther& ch);
-		bool ForceApply(Game_PlayerOther& ch);
+		bool Move(Game_PlayerOther& ch);
+		bool ForceMove(Game_PlayerOther& ch);
 	};
 
 private:

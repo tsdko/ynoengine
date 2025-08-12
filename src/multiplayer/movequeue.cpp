@@ -51,27 +51,24 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 	return true;
 }
 
+// character must be stopped, the move will fail otherwise
 bool MoveQueue::Cmd::Apply(Game_PlayerOther& ch) {
-	// XXX try dequalifying, ugly
 	switch (type) {
-	case MoveQueue::Cmd::MOVE:
+	case MOVE:
 		return MovePlayerToPos(ch, pos.x, pos.y);
-	case MoveQueue::Cmd::JUMP:
-		//ch.Jump(pos.x, pos.y);
-		// TODO: is this still necessary?
+	case JUMP:
 		if (ch.Jump(pos.x, pos.y)) {
 			ch.SetMaxStopCount(ch.GetMaxStopCountForStep(ch.GetMoveFrequency()));
 		}
 		return true;
-	case MoveQueue::Cmd::FACING:
+	case FACING:
 		ch.SetFacing(facing);
 		return true;
 	}
 	Output::Error("unexpected, {}:{}", __FILE__, __LINE__);
 }
 
-// XXX: I don't like this name, feels too unclear, the relation to how it differs from Apply isn't clear either
-bool MoveQueue::Cmd::ApplyNow(Game_PlayerOther& ch) {
+bool MoveQueue::Cmd::ForceApply(Game_PlayerOther& ch) {
 	// cancel all pending movement animations
 	ch.SetRemainingStep(0);
 	ch.UpdateMovement(0);
@@ -84,7 +81,7 @@ void MoveQueue::Push(Game_PlayerOther& ch, Cmd&& cmd) {
 		// XXX this is cool and all but should we make it this implicit? maybe it is better to keep it explicit in Game_Multiplayer::Update for clarity?
 		// yeh but that would either mean letting it grow boundlessly like it does now on current master or repeating this while loop in every single call site of Push*
 	while (q.size() >= max_size) {
-		q.front().ApplyNow(ch);
+		q.front().ForceApply(ch);
 		q.pop_front();
 	}
 

@@ -22,9 +22,6 @@ std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m) {
 // this assumes that the player is stopped
 // return true if player moves normally, false if players teleports
 static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
-	if (!player.IsStopping()) {
-		Output::Error("MovePlayerToPos unexpected error: the player is busy being animated");
-	}
 	int dx = x - player.GetX();
 	int dy = y - player.GetY();
 	int adx = abs(dx);
@@ -54,6 +51,9 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 
 // character must be stopped, the move will fail otherwise
 bool MoveQueue::Cmd::Move(Game_PlayerOther& ch) {
+	if (!ch.IsStopping()) {
+		Output::Error("MoveQueue::Cmd::Move unexpected error: the player is busy being animated");
+	}
 	switch (type) {
 	case MOVE:
 		return MovePlayerToPos(ch, pos.x, pos.y);

@@ -16,14 +16,20 @@ class MoveQueue {
 	// people having to figure out how it differs from the well-known one
 
 public:
-	struct Cmd {
-		enum : uint8_t {
+	class Cmd {
+		enum Flags : uint8_t {
 			IS_JUMP = 1 << 0,
 			HAS_FACING = 1 << 1,
-		} flags;
+		};
+		Flags flags;
 		uint8_t extra;
 		int x, y;
 
+		Cmd(int x, int y, Flags flags = Flags(0), uint8_t extra = 0);
+		friend class MoveQueue;
+		friend std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m);
+
+	public:
 		bool Move(Game_PlayerOther& ch);
 	};
 

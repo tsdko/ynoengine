@@ -54,6 +54,9 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 	return true;
 }
 
+MoveQueue::Cmd::Cmd(int x, int y, MoveQueue::Cmd::Flags flags, uint8_t extra)
+	: x(x), y(y), flags(flags), extra(extra) {}
+
 // character must be stopped, the move will fail otherwise
 bool MoveQueue::Cmd::Move(Game_PlayerOther& ch) {
 	if (!ch.IsStopping()) {
@@ -99,11 +102,11 @@ MoveQueue::Cmd MoveQueue::Pop() {
 }
 
 void MoveQueue::PushMove(int x, int y) {
-	Push(Cmd{.x = x, .y = y});
+	Push(Cmd(x, y));
 }
 
 void MoveQueue::PushJump(int x, int y) {
-	Push(Cmd{.flags = Cmd::IS_JUMP, .x = x, .y = y});
+	Push(Cmd(x, y, Cmd::IS_JUMP));
 }
 
 void MoveQueue::PushFacing(uint8_t facing, int cur_x, int cur_y) {
@@ -111,7 +114,7 @@ void MoveQueue::PushFacing(uint8_t facing, int cur_x, int cur_y) {
 		cur_x = q.back().x;
 		cur_y = q.back().y;
 	}
-	Push(Cmd{.flags = Cmd::HAS_FACING, .extra = facing, .x = cur_x, .y = cur_y});
+	Push(Cmd(cur_x, cur_y, Cmd::HAS_FACING, facing));
 }
 template <> struct fmt::formatter<MoveQueue::Cmd> : fmt::ostream_formatter {};
 

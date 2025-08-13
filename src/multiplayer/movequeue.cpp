@@ -84,6 +84,9 @@ void MoveQueue::Push(Game_PlayerOther& ch, Cmd&& cmd) {
 	// FIXME: this *will* inf loop on sizes 0 and lower; negatives shouldn't be possible on most size_types but 0 should still be handled gracefully
 	while (q.size() >= MAX_SIZE) {
 		Output::Warning("spill, applying {} now", q.front());
+		// FIXME
+		// very serious issue here: changing the player pos outside of that one Update spot
+		// means we can no longer easily get last seen pos for shadow management
 		q.front().ForceMove(ch);
 		q.pop_front();
 	}

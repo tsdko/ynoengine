@@ -26,6 +26,9 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 	int dy = y - player.GetY();
 	int adx = abs(dx);
 	int ady = abs(dy);
+	if (dx == 0 && dy == 0) {
+		return true;
+	}
 	if (Game_Map::LoopHorizontal() && adx == Game_Map::GetTilesX() - 1) {
 		dx = dx > 0 ? -1 : 1;
 		adx = 1;
@@ -34,7 +37,7 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 		dy = dy > 0 ? -1 : 1;
 		ady = 1;
 	}
-	if (adx > 1 || ady > 1 || (dx == 0 && dy == 0) || !player.IsMultiplayerVisible()) {
+	if (adx > 1 || ady > 1 || !player.IsMultiplayerVisible()) {
 		player.SetX(x);
 		player.SetY(y);
 		return false;

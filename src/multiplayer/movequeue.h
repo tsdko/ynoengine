@@ -3,7 +3,7 @@
 
 #include <deque>
 #include <cstdint>
-#include <iostream> // XXX temp?
+#include <ostream>
 
 struct Game_PlayerOther;
 struct Sprite_Character;
@@ -24,7 +24,6 @@ public:
 		uint8_t extra;
 		int x, y;
 
-		friend std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m);
 		bool Move(Game_PlayerOther& ch);
 	};
 

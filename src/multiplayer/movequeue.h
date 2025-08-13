@@ -2,6 +2,7 @@
 #define EP_MOVEQUEUE_H
 
 #include <deque>
+#include <cstdint>
 #include <iostream> // XXX temp?
 
 struct Game_PlayerOther;
@@ -16,19 +17,15 @@ class MoveQueue {
 
 public:
 	struct Cmd {
-		enum {
-			MOVE,
-			JUMP,
-			FACING,
-		} type;
-		union {
-			struct { int x, y; } pos;
-			int facing;
-		};
+		enum : uint8_t {
+			IS_JUMP = 1 << 0,
+			HAS_FACING = 1 << 1,
+		} flags;
+		uint8_t extra;
+		int x, y;
 
 		friend std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m);
 		bool Move(Game_PlayerOther& ch);
-		bool ForceMove(Game_PlayerOther& ch);
 	};
 
 private:
@@ -36,14 +33,14 @@ private:
 	using size_type = decltype(q)::size_type;
 	static constexpr size_type MAX_SIZE = 4;
 
-	void Push(Game_PlayerOther& ch, Cmd&& cmd);
+	void Push(Cmd&& cmd);
 
 public:
 	bool IsEmpty();
 	Cmd Pop();
-	void PushMove(Game_PlayerOther& ch, int x, int y);
-	void PushJump(Game_PlayerOther& ch, int x, int y);
-	void PushFacing(Game_PlayerOther& ch, int facing);
+	void PushMove(int x, int y);
+	void PushJump(int x, int y);
+	void PushFacing(uint8_t facing, int cur_x, int cur_y);
 };
 std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m);
 

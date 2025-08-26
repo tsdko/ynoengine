@@ -81,8 +81,7 @@ bool MoveQueue::Cmd::Move(Game_PlayerOther& ch) {
 
 void MoveQueue::Push(Cmd&& cmd) {
 	Output::Warning("pushing {} (size {})", cmd, sizeof (cmd));
-	//Output::Warning("pushing {}", cmd);
-	// FIXME: this *will* inf loop on sizes 0 and lower; negatives shouldn't be possible on most size_types but 0 should still be handled gracefully
+	static_assert(MAX_SIZE > 0);
 	while (q.size() >= MAX_SIZE) {
 		Output::Warning("spill, dropping {}", q.front());
 		q.pop_front();

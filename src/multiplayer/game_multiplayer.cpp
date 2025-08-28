@@ -536,8 +536,7 @@ void Game_Multiplayer::MainPlayerMoved(int dir) {
 }
 
 void Game_Multiplayer::MainPlayerFacingChanged(int dir) {
-	// temp commented out for testing of pure move-derived facing of PlayerOthers, without explicit facing set
-	//connection.SendPacketAsync<FacingPacket>(dir);
+	connection.SendPacketAsync<FacingPacket>(dir);
 }
 
 void Game_Multiplayer::MainPlayerChangedMoveSpeed(int spd) {

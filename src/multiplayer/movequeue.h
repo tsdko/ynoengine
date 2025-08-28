@@ -1,20 +1,13 @@
 #ifndef EP_MOVEQUEUE_H
 #define EP_MOVEQUEUE_H
 
-#include <deque>
 #include <cstdint>
+#include <deque>
 #include <ostream>
 
 struct Game_PlayerOther;
-struct Sprite_Character;
-struct ChatName;
-struct BattleAnimation;
-struct PlayerOther;
 
 class MoveQueue {
-	// also consider the cost of having an additional custom api,
-	// people having to figure out how it differs from the well-known one
-
 public:
 	class Cmd {
 		enum Flags : uint8_t {
@@ -30,6 +23,8 @@ public:
 		friend std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m);
 
 	public:
+		// this assumes that the player is stopped
+		// returns true if player moves normally, false if player teleports
 		bool Move(Game_PlayerOther& ch);
 	};
 
@@ -50,4 +45,3 @@ public:
 std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m);
 
 #endif
-

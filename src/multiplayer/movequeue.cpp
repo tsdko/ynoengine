@@ -6,23 +6,6 @@
 #include "../game_map.h"
 #include "../game_playerother.h"
 
-std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m) {
-	os << "MoveCommand[";
-	if (m.flags & MoveQueue::Cmd::IS_JUMP) {
-		os << "IS_JUMP ";
-	}
-	if (m.flags & MoveQueue::Cmd::HAS_FACING) {
-		os << "HAS_FACING(";
-		os << +m.extra;
-		os << ") ";
-	}
-	os << "(" << m.x << ", " << m.y << ")";
-	os << "]";
-	return os;
-}
-
-// this assumes that the player is stopped
-// return true if player moves normally, false if players teleports
 static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 	int dx = x - player.GetX();
 	int dy = y - player.GetY();
@@ -54,10 +37,9 @@ static bool MovePlayerToPos(Game_PlayerOther& player, int x, int y) {
 	return true;
 }
 
-MoveQueue::Cmd::Cmd(int x, int y, MoveQueue::Cmd::Flags flags, uint8_t extra)
+MoveQueue::Cmd::Cmd(int x, int y, Flags flags, uint8_t extra)
 	: x(x), y(y), flags(flags), extra(extra) {}
 
-// character must be stopped, the move will fail otherwise
 bool MoveQueue::Cmd::Move(Game_PlayerOther& ch) {
 	if (!ch.IsStopping()) {
 		Output::Error("MoveQueue::Cmd::Move unexpected error: the player is busy being animated");
@@ -79,9 +61,26 @@ bool MoveQueue::Cmd::Move(Game_PlayerOther& ch) {
 	return is_normal_move;
 }
 
+std::ostream& operator<<(std::ostream& os, const MoveQueue::Cmd& m) {
+	os << "MoveQueue::Cmd[";
+	if (m.flags & MoveQueue::Cmd::Flags::IS_JUMP) {
+		os << "IS_JUMP ";
+	}
+	if (m.flags & MoveQueue::Cmd::Flags::HAS_FACING) {
+		os << "HAS_FACING(";
+		os << +m.extra;
+		os << ") ";
+	}
+	os << "(" << m.x << ", " << m.y << ")";
+	os << "]";
+	return os;
+}
+template <> struct fmt::formatter<MoveQueue::Cmd> : fmt::ostream_formatter {};
+
 void MoveQueue::Push(Cmd&& cmd) {
 	Output::Warning("pushing {} (size {})", cmd, sizeof (cmd));
 	static_assert(MAX_SIZE > 0);
+	// if player moves too fast
 	while (q.size() >= MAX_SIZE) {
 		Output::Warning("spill, dropping {}", q.front());
 		q.pop_front();
@@ -105,7 +104,7 @@ void MoveQueue::PushMove(int x, int y) {
 }
 
 void MoveQueue::PushJump(int x, int y) {
-	Push(Cmd(x, y, Cmd::IS_JUMP));
+	Push(Cmd(x, y, Cmd::Flags::IS_JUMP));
 }
 
 void MoveQueue::PushFacing(uint8_t facing, int cur_x, int cur_y) {
@@ -113,7 +112,5 @@ void MoveQueue::PushFacing(uint8_t facing, int cur_x, int cur_y) {
 		cur_x = q.back().x;
 		cur_y = q.back().y;
 	}
-	Push(Cmd(cur_x, cur_y, Cmd::HAS_FACING, facing));
+	Push(Cmd(cur_x, cur_y, Cmd::Flags::HAS_FACING, facing));
 }
-template <> struct fmt::formatter<MoveQueue::Cmd> : fmt::ostream_formatter {};
-

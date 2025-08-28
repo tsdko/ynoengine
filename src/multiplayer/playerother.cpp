@@ -38,3 +38,4 @@ PlayerOther PlayerOther::Shadow(int x, int y) {
 	DrawableMgr::SetLocalList(old_list);
 	return po;
 }
+

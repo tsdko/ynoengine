@@ -44,6 +44,13 @@ bool MoveQueue::Cmd::Move(Game_PlayerOther& ch) {
 	if (!ch.IsStopping()) {
 		Output::Error("MoveQueue::Cmd::Move unexpected error: the player is busy being animated");
 	}
+
+	// applied before moving, meaning this is a snapshot of pre-move state rather than an override;
+	// still effectively an override if this command's (x, y) is the same as the player's current (x, y)
+	if (flags & HAS_FACING) {
+		ch.SetFacing(extra);
+	}
+
 	bool is_normal_move = true;
 	if (flags & IS_JUMP) {
 		auto rc = ch.Jump(x, y);
@@ -52,10 +59,6 @@ bool MoveQueue::Cmd::Move(Game_PlayerOther& ch) {
 		}
 	} else {
 		is_normal_move = MovePlayerToPos(ch, x, y);
-	}
-
-	if (flags & HAS_FACING) {
-		ch.SetFacing(extra);
 	}
 
 	return is_normal_move;
@@ -83,7 +86,14 @@ void MoveQueue::Push(Cmd&& cmd) {
 	// if player moves too fast
 	while (q.size() >= MAX_SIZE) {
 		Output::Warning("spill, dropping {}", q.front());
+		auto dropped = q.front();
 		q.pop_front();
+		// copy over explicit facing (if any) so we have at least one in the queue;
+		// required for correct facing during diagonal movement
+		if ((dropped.flags & Cmd::Flags::HAS_FACING) && !(q.front().flags & Cmd::Flags::HAS_FACING)) {
+			q.front().extra = dropped.extra;
+			q.front().flags = Cmd::Flags(q.front().flags | Cmd::Flags::HAS_FACING);
+		}
 	}
 
 	q.emplace_back(cmd);

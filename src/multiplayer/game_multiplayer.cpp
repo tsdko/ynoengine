@@ -9,7 +9,6 @@
 #include <bitset>
 #include <algorithm>
 #include <limits>
-#include <iostream>
 
 #include <lcf/data.h>
 #include <lcf/reader_util.h>
@@ -598,13 +597,9 @@ void Game_Multiplayer::MainPlayerFlashed(int r, int g, int b, int p, int f) {
 			&& last_frame_flash == flash_array) {
 		if (!repeating_flash_active) {
 			repeating_flash_active = true;
-			std::cout << "(repeating) ";
-			std::cout << "player flashed; last_flash_frame_index " << last_flash_frame_index << "; frame_index " << frame_index << std::endl;
 			connection.SendPacketAsync<RepeatingFlashPacket>(r, g, b, p, f);
 		}
 	} else {
-		std::cout << "(non-repeating) ";
-		std::cout << "player flashed; last_flash_frame_index " << last_flash_frame_index << "; frame_index " << frame_index << std::endl;
 		connection.SendPacketAsync<FlashPacket>(r, g, b, p, f);
 	}
 	last_flash_frame_index = frame_index;
@@ -811,7 +806,6 @@ void Game_Multiplayer::UpdateServerVariables() {
 void Game_Multiplayer::Update() {
 	if (session_active) {
 		if (repeating_flash_active && frame_index > last_flash_frame_index) {
-			std::cout << "removed repeating flash" << std::endl;
 			connection.SendPacketAsync<RemoveRepeatingFlashPacket>();
 			repeating_flash_active = false;
 		}

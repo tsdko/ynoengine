@@ -808,6 +808,8 @@ void Game_Multiplayer::Update() {
 		if (repeating_flash_active && frame_index > last_flash_frame_index) {
 			connection.SendPacketAsync<RemoveRepeatingFlashPacket>();
 			repeating_flash_active = false;
+			last_flash_frame_index = -1;
+			last_flash_frame_flash.fill(0);
 		}
 
 		++frame_index;

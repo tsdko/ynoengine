@@ -115,7 +115,7 @@ void Game_Multiplayer::ResetRepeatingFlash() {
 	repeating_flash_active = false;
 	frame_index = 0;
 	last_flash_frame_index = -1;
-	last_frame_flash.fill(0);
+	last_flash_frame_flash.fill(0);
 	repeating_flashes.clear();
 }
 
@@ -594,7 +594,7 @@ void Game_Multiplayer::MainPlayerFlashed(int r, int g, int b, int p, int f) {
 	std::array<int, 5> flash_array = std::array<int, 5>{ r, g, b, p, f };
 	if (last_flash_frame_index > -1
 			&& frame_index - last_flash_frame_index <= 1
-			&& last_frame_flash == flash_array) {
+			&& last_flash_frame_flash == flash_array) {
 		if (!repeating_flash_active) {
 			repeating_flash_active = true;
 			connection.SendPacketAsync<RepeatingFlashPacket>(r, g, b, p, f);
@@ -603,7 +603,7 @@ void Game_Multiplayer::MainPlayerFlashed(int r, int g, int b, int p, int f) {
 		connection.SendPacketAsync<FlashPacket>(r, g, b, p, f);
 	}
 	last_flash_frame_index = frame_index;
-	last_frame_flash = flash_array;
+	last_flash_frame_flash = flash_array;
 }
 
 void Game_Multiplayer::MainPlayerChangedTransparency(int transparency) {
